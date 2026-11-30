@@ -69,24 +69,23 @@ export function DataProvider({ children }) {
     return () => window.removeEventListener('sesion-expirada', manejarSesionExpirada);
   }, []);
 
-  // --- MÉTODOS CRUD DE PRODUCTOS (se migran en la Fase 6) ---
-  const addProduct = (productData) => {
-    const created = dataService.createProduct(productData);
-    setProducts([...dataService.getProducts()]);
-    return created;
+   // --- CRUD DE PRODUCTOS CONTRA EL BACKEND (requiere token ADMIN) ---
+  const addProduct = async (form) => {
+    const creado = await catalogoService.crearProducto(form);
+    await cargarCatalogo();
+    return creado;
   };
 
-  const editProduct = (id, updatedData) => {
-    const updated = dataService.updateProduct(id, updatedData);
-    setProducts([...dataService.getProducts()]);
-    return updated;
+  const editProduct = async (id, form) => {
+    const actualizado = await catalogoService.actualizarProducto(id, form);
+    await cargarCatalogo();
+    return actualizado;
   };
 
-  const removeProduct = (id) => {
-    const remaining = dataService.deleteProduct(id);
-    setProducts([...remaining]);
+  const removeProduct = async (id) => {
+    await catalogoService.eliminarProducto(id);
+    await cargarCatalogo();
   };
-
   // --- MÉTODOS CRUD DE CATEGORÍAS (se migran en la Fase 6) ---
   const addCategory = (categoryData) => {
     const created = dataService.createCategory(categoryData);
@@ -129,6 +128,7 @@ export function DataProvider({ children }) {
     await cargarCatalogo(); // el stock cambió en el backend: refrescar
     return pedido;
   };
+
   // --- AUTENTICACIÓN CON EL BACKEND (JWT) ---
   const login = async (email, password) => {
     try {

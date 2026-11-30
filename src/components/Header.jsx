@@ -78,6 +78,7 @@ export default function Header() {
             <span>
               Hola, <strong>{currentUser.nombre}</strong> ({currentUser.rol})
             </span>
+            | <Link to="/mis-pedidos">Mis pedidos</Link>
             {currentUser.rol === 'admin' && (
               <>
                 | <Link to="/admin" className="text-warning-emphasis fw-bold">Panel de Administración</Link>
