@@ -229,15 +229,8 @@ function setStoredData(key, data) {
 
 // Inicialización automática de datos semilla
 export function initSeedData() {
-  if (!localStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
-    setStoredData(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.CATEGORIES)) {
-    setStoredData(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES);
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-    setStoredData(STORAGE_KEYS.USERS, INITIAL_USERS);
-  }
+
+
   if (!localStorage.getItem(STORAGE_KEYS.ORDERS)) {
     setStoredData(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
   }

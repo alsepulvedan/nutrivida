@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { dataService, formatPrice } from '../services/dataService';
-
+import { catalogoService } from '../services/catalogoService';
+import { authService } from '../services/authService';
+import { pedidoService } from '../services/pedidoService';
 const DataContext = createContext();
 
 export function DataProvider({ children }) {
@@ -10,23 +12,64 @@ export function DataProvider({ children }) {
   const [orders, setOrders] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [errorCatalogo, setErrorCatalogo] = useState(null);
 
-  // Cargar datos iniciales
-  const refreshData = useCallback(() => {
+  // --- CATÁLOGO DESDE EL BACKEND ---
+  const cargarCatalogo = useCallback(async () => {
+    try {
+      const [productosApi, categoriasApi] = await Promise.all([
+        catalogoService.listarProductos(),
+        catalogoService.listarCategorias()
+      ]);
+      setProducts(productosApi);
+      setCategories(categoriasApi);
+      setErrorCatalogo(null);
+    } catch (err) {
+      console.error('Error cargando catálogo:', err.message);
+      setErrorCatalogo(err.message);
+    }
+  }, []);
+
+  // --- RESTAURAR SESIÓN AL RECARGAR LA PÁGINA ---
+  const restaurarSesion = useCallback(async () => {
+    if (!authService.haySesion()) {
+      setCurrentUser(null);
+      return;
+    }
+    try {
+      const perfil = await authService.obtenerPerfil();
+      setCurrentUser(perfil);
+    } catch {
+      authService.logout();
+      setCurrentUser(null);
+    }
+  }, []);
+
+  // --- CARGA INICIAL ---
+  const refreshData = useCallback(async () => {
+    // Borrar la sesión antigua que guardaba la contraseña en el navegador
+    localStorage.removeItem('nutrivida_current_user');
+
     dataService.init();
-    setProducts([...dataService.getProducts()]);
-    setCategories([...dataService.getCategories()]);
     setUsers([...dataService.getUsers()]);
     setOrders([...dataService.getOrders()]);
-    setCurrentUser(dataService.getCurrentUser());
+
+    await Promise.all([cargarCatalogo(), restaurarSesion()]);
     setIsLoading(false);
-  }, []);
+  }, [cargarCatalogo, restaurarSesion]);
 
   useEffect(() => {
     refreshData();
   }, [refreshData]);
 
-  // --- MÉTODOS CRUD DE PRODUCTOS ---
+  // Si el token y el refresh vencen, api.js avisa con este evento
+  useEffect(() => {
+    const manejarSesionExpirada = () => setCurrentUser(null);
+    window.addEventListener('sesion-expirada', manejarSesionExpirada);
+    return () => window.removeEventListener('sesion-expirada', manejarSesionExpirada);
+  }, []);
+
+  // --- MÉTODOS CRUD DE PRODUCTOS (se migran en la Fase 6) ---
   const addProduct = (productData) => {
     const created = dataService.createProduct(productData);
     setProducts([...dataService.getProducts()]);
@@ -44,7 +87,7 @@ export function DataProvider({ children }) {
     setProducts([...remaining]);
   };
 
-  // --- MÉTODOS CRUD DE CATEGORÍAS ---
+  // --- MÉTODOS CRUD DE CATEGORÍAS (se migran en la Fase 6) ---
   const addCategory = (categoryData) => {
     const created = dataService.createCategory(categoryData);
     setCategories([...dataService.getCategories()]);
@@ -62,7 +105,7 @@ export function DataProvider({ children }) {
     setCategories([...remaining]);
   };
 
-  // --- MÉTODOS CRUD DE USUARIOS ---
+  // --- MÉTODOS CRUD DE USUARIOS (se migran en la Fase 6) ---
   const addUser = (userData) => {
     const created = dataService.createUser(userData);
     setUsers([...dataService.getUsers()]);
@@ -72,9 +115,6 @@ export function DataProvider({ children }) {
   const editUser = (id, updatedData) => {
     const updated = dataService.updateUser(id, updatedData);
     setUsers([...dataService.getUsers()]);
-    if (currentUser && String(currentUser.id) === String(id)) {
-      setCurrentUser(updated);
-    }
     return updated;
   };
 
@@ -83,39 +123,36 @@ export function DataProvider({ children }) {
     setUsers([...remaining]);
   };
 
-  // --- MÉTODOS DE ÓRDENES Y CHECKOUT ---
-  const addOrder = (orderData) => {
-    const created = dataService.createOrder(orderData);
-    setOrders([...dataService.getOrders()]);
-    // Refrescar productos porque el stock disminuyó
-    setProducts([...dataService.getProducts()]);
-    return created;
+  // --- ÓRDENES (se migra en el paso 4.4) ---
+   const addOrder = async (carrito) => {
+    const pedido = await pedidoService.crear(carrito);
+    await cargarCatalogo(); // el stock cambió en el backend: refrescar
+    return pedido;
+  };
+  // --- AUTENTICACIÓN CON EL BACKEND (JWT) ---
+  const login = async (email, password) => {
+    try {
+      const usuario = await authService.login(email, password);
+      setCurrentUser(usuario);
+      return { success: true, user: usuario };
+    } catch (err) {
+      return { success: false, message: err.message };
+    }
   };
 
-  // --- MÉTODOS DE AUTENTICACIÓN / SESIÓN ---
-  const login = (email, password) => {
-    const result = dataService.login(email, password);
-    if (result.success) {
-      setCurrentUser(result.user);
+  const register = async (userData) => {
+    try {
+      const usuario = await authService.registrar(userData);
+      setCurrentUser(usuario);
+      return { success: true, user: usuario };
+    } catch (err) {
+      return { success: false, message: err.message };
     }
-    return result;
   };
 
   const logout = () => {
-    dataService.logout();
+    authService.logout();
     setCurrentUser(null);
-  };
-
-  const register = (userData) => {
-    const existing = dataService.getUserByEmail(userData.correo);
-    if (existing) {
-      return { success: false, message: 'Ya existe una cuenta con este correo electrónico.' };
-    }
-    const newUser = dataService.createUser({ ...userData, rol: 'cliente' });
-    setUsers([...dataService.getUsers()]);
-    dataService.setCurrentUser(newUser);
-    setCurrentUser(newUser);
-    return { success: true, user: newUser };
   };
 
   // --- HELPERS Y CONSULTAS ---
@@ -130,8 +167,8 @@ export function DataProvider({ children }) {
   const getProductsByCategory = (catIdentifier) => {
     return products.filter(
       (p) =>
-        p.categoriaId === catIdentifier ||
-        p.categoria.toLowerCase() === catIdentifier.toLowerCase()
+        String(p.categoriaId) === String(catIdentifier) ||
+        p.categoria.toLowerCase() === String(catIdentifier).toLowerCase()
     );
   };
 
@@ -144,29 +181,25 @@ export function DataProvider({ children }) {
         orders,
         currentUser,
         isLoading,
+        errorCatalogo,
         refreshData,
-        // Productos
+        cargarCatalogo,
         addProduct,
         editProduct,
         removeProduct,
         getCriticalProducts,
         getOfferProducts,
         getProductsByCategory,
-        // Categorías
         addCategory,
         editCategory,
         removeCategory,
-        // Usuarios
         addUser,
         editUser,
         removeUser,
-        // Órdenes
         addOrder,
-        // Sesión
         login,
         logout,
         register,
-        // Utilidades
         formatPrice
       }}
     >

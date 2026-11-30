@@ -26,7 +26,7 @@ export default function Registro() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -76,7 +76,7 @@ export default function Registro() {
       return;
     }
 
-    const result = register({
+    const result = await register({
       nombre,
       apellidos: apellidos || 'Cliente',
       correo,
@@ -94,10 +94,10 @@ export default function Registro() {
       return;
     }
 
-    alert('¡Registro exitoso! Ya puedes iniciar sesión con tu cuenta.');
-    navigate('/login');
+    alert(`¡Registro exitoso! Bienvenido/a a NutriVida, ${result.user.nombre}.`);
+    navigate('/');
   };
-
+  
   return (
     <main>
       <section className="form-container">

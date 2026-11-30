@@ -6,10 +6,11 @@ export default function Login() {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
+  const [cargando, setCargando] = useState(false);
   const { login, currentUser, logout } = useData();
   const navigate = useNavigate();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -18,7 +19,10 @@ export default function Login() {
       return;
     }
 
-    const res = login(correo.trim(), password.trim());
+    setCargando(true);
+    const res = await login(correo.trim(), password.trim());
+    setCargando(false);
+
     if (!res.success) {
       setErrorMsg(res.message || 'Credenciales inválidas.');
       return;
@@ -79,7 +83,7 @@ export default function Login() {
               name="correo"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
-              placeholder="ejemplo@correo.com o admin@nutrivida.cl"
+              placeholder="ejemplo@correo.com"
               required
             />
           </div>
@@ -92,21 +96,20 @@ export default function Login() {
               name="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="admin / password123"
               required
             />
           </div>
 
           <div className="form-actions">
-            <button type="submit" className="btn">
-              INGRESAR
+            <button type="submit" className="btn" disabled={cargando}>
+              {cargando ? 'INGRESANDO...' : 'INGRESAR'}
             </button>
           </div>
 
           <div className="mt-3 p-2 bg-light border rounded text-center small text-muted">
             <strong>Cuentas de prueba:</strong>
             <br />
-            Admin: <code>admin@nutrivida.cl</code> / <code>admin</code>
+            Admin: <code>admin@nutrivida.cl</code> / <code>admin123</code>
             <br />
             Cliente: <code>pedro.hacker20@example.com</code> / <code>password123</code>
           </div>
