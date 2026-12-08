@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import VideoEmbebido from '../components/VideoEmbebido';
+//import VideoEmbebido from '../components/VideoEmbebido';
 
 export default function Nosotros() {
   return (
@@ -29,8 +29,6 @@ export default function Nosotros() {
             la excelencia en atención clínica, innovación en servicios y productos de vanguardia.
           </p>
 
-          <h3 style={{ marginTop: '25px', marginBottom: '10px' }}>¿Cómo armar un plato saludable?</h3>
-          <VideoEmbebido videoId="c2WMepXvH8Y" titulo="El plato para comer saludable" />
 
           <div style={{ marginTop: '30px', textAlign: 'center' }}>
             <Link to="/productos" className="btn" style={{ marginRight: '10px' }}>
