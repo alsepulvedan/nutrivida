@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import CampoCorreo from '../components/CampoCorreo';
+import { validarContacto, DOMINIOS_PERMITIDOS } from '../utils/validaciones';
 
 export default function Contacto() {
   const [formData, setFormData] = useState({
@@ -16,42 +18,9 @@ export default function Contacto() {
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    const nombre = formData.nombre.trim();
-    const correo = formData.correo.trim().toLowerCase();
-    const contenido = formData.contenido.trim();
-
-    // Reglas de validación según pauta y main.js
-    if (nombre === '') {
-      alert('Por favor, ingresa tu nombre.');
-      return;
-    }
-    if (nombre.length > 100) {
-      alert('El nombre no puede superar los 100 caracteres.');
-      return;
-    }
-
-    if (correo === '') {
-      alert('Por favor, ingresa tu correo.');
-      return;
-    }
-    if (correo.length > 100) {
-      alert('El correo no puede superar los 100 caracteres.');
-      return;
-    }
-
-    const dominiosPermitidos = ['@duoc.cl', '@profesor.duoc.cl', '@gmail.com'];
-    const dominioValido = dominiosPermitidos.some((dominio) => correo.endsWith(dominio));
-    if (!dominioValido) {
-      alert('El correo debe pertenecer a uno de los dominios permitidos: @duoc.cl, @profesor.duoc.cl o @gmail.com');
-      return;
-    }
-
-    if (contenido === '') {
-      alert('Por favor, escribe tu mensaje.');
-      return;
-    }
-    if (contenido.length > 500) {
-      alert('El mensaje no puede superar los 500 caracteres.');
+    const error = validarContacto(formData);
+    if (error) {
+      alert(error);
       return;
     }
 
@@ -89,6 +58,7 @@ export default function Contacto() {
             <input
               type="text"
               id="contacto-nombre"
+              autoComplete="name"
               name="nombre"
               value={formData.nombre}
               onChange={handleChange}
@@ -97,20 +67,18 @@ export default function Contacto() {
             />
           </div>
 
-          <div className="form-group">
-            <label htmlFor="contacto-correo">CORREO</label>
-            <input
-              type="email"
+          <div>
+            <CampoCorreo
               id="contacto-correo"
               name="correo"
+              label="CORREO"
               placeholder="ejemplo@duoc.cl"
               value={formData.correo}
               onChange={handleChange}
               maxLength={100}
-              required
             />
             <small style={{ color: '#666', fontSize: '0.8rem' }}>
-              Dominios permitidos: @duoc.cl, @profesor.duoc.cl, @gmail.com
+              Dominios permitidos: {DOMINIOS_PERMITIDOS.join(', ')}
             </small>
           </div>
 
@@ -118,6 +86,7 @@ export default function Contacto() {
             <label htmlFor="contacto-contenido">CONTENIDO</label>
             <textarea
               id="contacto-contenido"
+              autoComplete="off"
               name="contenido"
               rows={4}
               cols={50}

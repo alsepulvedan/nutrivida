@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useData } from '../context/DataContext';
+import CampoCorreo from '../components/CampoCorreo';
+import { validarRegistro } from '../utils/validaciones';
+import { REGIONES, comunasDeRegion } from '../data/regiones';
 
 export default function Registro() {
   const [formData, setFormData] = useState({
@@ -23,60 +26,32 @@ export default function Registro() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFormData((prev) =>
+      // Al cambiar la región se reinicia la comuna (las sugerencias dependen de la región)
+      name === 'region' ? { ...prev, region: value, comuna: '' } : { ...prev, [name]: value }
+    );
   };
 
-  const handleSubmit = (e) => {
+  const comunas = comunasDeRegion(formData.region);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
     const nombre = formData.nombre.trim();
     const apellidos = formData.apellidos.trim();
     const correo = formData.correo.trim();
-    const correoConfirm = formData.correoConfirm.trim();
     const password = formData.password.trim();
-    const passwordConfirm = formData.passwordConfirm.trim();
     const region = formData.region;
     const comuna = formData.comuna;
 
-    const regexEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-    if (nombre === '') {
-      setErrorMsg('Por favor, ingresa tu nombre.');
+    const error = validarRegistro(formData);
+    if (error) {
+      setErrorMsg(error);
       return;
     }
 
-    if (!regexEmail.test(correo)) {
-      setErrorMsg('Por favor, ingresa un correo electrónico válido.');
-      return;
-    }
-
-    if (correo !== correoConfirm) {
-      setErrorMsg('Los correos electrónicos no coinciden.');
-      return;
-    }
-
-    if (password.length < 6) {
-      setErrorMsg('La contraseña debe tener al menos 6 caracteres.');
-      return;
-    }
-
-    if (password !== passwordConfirm) {
-      setErrorMsg('Las contraseñas no coinciden.');
-      return;
-    }
-
-    if (region === '') {
-      setErrorMsg('Por favor, selecciona una región.');
-      return;
-    }
-
-    if (comuna === '') {
-      setErrorMsg('Por favor, selecciona una comuna.');
-      return;
-    }
-
-    const result = register({
+    const result = await register({
       nombre,
       apellidos: apellidos || 'Cliente',
       correo,
@@ -94,10 +69,10 @@ export default function Registro() {
       return;
     }
 
-    alert('¡Registro exitoso! Ya puedes iniciar sesión con tu cuenta.');
-    navigate('/login');
+    alert(`¡Registro exitoso! Bienvenido/a a NutriVida, ${result.user.nombre}.`);
+    navigate('/');
   };
-
+  
   return (
     <main>
       <section className="form-container">
@@ -116,6 +91,7 @@ export default function Registro() {
               <input
                 type="text"
                 id="nombre"
+                autoComplete="given-name"
                 name="nombre"
                 value={formData.nombre}
                 onChange={handleChange}
@@ -127,6 +103,7 @@ export default function Registro() {
               <input
                 type="text"
                 id="apellidos"
+                autoComplete="family-name"
                 name="apellidos"
                 value={formData.apellidos}
                 onChange={handleChange}
@@ -135,29 +112,9 @@ export default function Registro() {
             </div>
           </div>
 
-          <div className="form-group">
-            <label htmlFor="correo">CORREO</label>
-            <input
-              type="email"
-              id="correo"
-              name="correo"
-              value={formData.correo}
-              onChange={handleChange}
-              required
-            />
-          </div>
+          <CampoCorreo id="correo" name="correo" label="CORREO" value={formData.correo} onChange={handleChange} placeholder="nombre@duoc.cl" />
 
-          <div className="form-group">
-            <label htmlFor="correo-confirm">CONFIRMAR CORREO</label>
-            <input
-              type="email"
-              id="correo-confirm"
-              name="correoConfirm"
-              value={formData.correoConfirm}
-              onChange={handleChange}
-              required
-            />
-          </div>
+          <CampoCorreo id="correo-confirm" name="correoConfirm" label="CONFIRMAR CORREO" value={formData.correoConfirm} onChange={handleChange} autoComplete="off" />
 
           <div className="form-row">
             <div className="form-group">
@@ -165,6 +122,7 @@ export default function Registro() {
               <input
                 type="password"
                 id="password"
+                autoComplete="new-password"
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
@@ -177,6 +135,7 @@ export default function Registro() {
               <input
                 type="password"
                 id="password-confirm"
+                autoComplete="new-password"
                 name="passwordConfirm"
                 value={formData.passwordConfirm}
                 onChange={handleChange}
@@ -190,6 +149,7 @@ export default function Registro() {
             <input
               type="tel"
               id="telefono"
+              autoComplete="tel"
               name="telefono"
               value={formData.telefono}
               onChange={handleChange}
@@ -202,6 +162,7 @@ export default function Registro() {
               <input
                 type="text"
                 id="calle"
+                autoComplete="address-line1"
                 name="calle"
                 placeholder="Ej: Los Crisantemos, Edificio Norte"
                 value={formData.calle}
@@ -213,6 +174,7 @@ export default function Registro() {
               <input
                 type="text"
                 id="depto"
+                autoComplete="address-line2"
                 name="depto"
                 placeholder="Ej: Depto 603"
                 value={formData.depto}
@@ -227,15 +189,16 @@ export default function Registro() {
               <label htmlFor="region">Región</label>
               <select
                 id="region"
+                autoComplete="address-level1"
                 name="region"
                 value={formData.region}
                 onChange={handleChange}
                 required
               >
                 <option value="">-- Seleccione la región --</option>
-                <option value="rm">Región Metropolitana de Santiago</option>
-                <option value="araucania">Región de la Araucanía</option>
-                <option value="nuble">Región de Ñuble</option>
+                {REGIONES.map((r) => (
+                  <option key={r.id} value={r.id}>{r.nombre}</option>
+                ))}
               </select>
             </div>
 
@@ -243,18 +206,17 @@ export default function Registro() {
               <label htmlFor="comuna">Comuna</label>
               <select
                 id="comuna"
+                autoComplete="address-level2"
                 name="comuna"
                 value={formData.comuna}
                 onChange={handleChange}
+                disabled={!formData.region}
                 required
               >
-                <option value="">-- Seleccione la comuna --</option>
-                <option value="cerrillos">Cerrillos</option>
-                <option value="santiago">Santiago</option>
-                <option value="providencia">Providencia</option>
-                <option value="linares">Linares</option>
-                <option value="longavi">Longaví</option>
-                <option value="concepcion">Concepción</option>
+                <option value="">{formData.region ? '-- Seleccione la comuna --' : '-- Primero elija una región --'}</option>
+                {comunas.map((c) => (
+                  <option key={c.id} value={c.id}>{c.nombre}</option>
+                ))}
               </select>
             </div>
           </div>

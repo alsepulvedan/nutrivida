@@ -5,11 +5,6 @@
  * Implementa operaciones CRUD completas sobre Productos, Categorías, Usuarios y Órdenes.
  */
 
-import producto1 from '../assets/img/producto1.jpg';
-import producto2 from '../assets/img/producto2.jpg';
-import producto3 from '../assets/img/producto3.jpg';
-import producto4 from '../assets/img/producto4.jpg';
-
 const STORAGE_KEYS = {
   PRODUCTS: 'nutrivida_products',
   CATEGORIES: 'nutrivida_categories',
@@ -24,26 +19,26 @@ const INITIAL_CATEGORIES = [
     id: 'proteinas',
     nombre: 'Proteínas / Recuperación',
     descripcion: 'Suplementos para recuperación muscular y aporte proteico de alto valor biológico.',
-    imagen: producto1
+    imagen: '/assets/img/producto1.jpg'
   },
   {
     id: 'fuerza',
     nombre: 'Fuerza / Rendimiento',
     descripcion: 'Fórmulas puras y creatinas para potenciar entrenamientos de alta exigencia.',
-    imagen: producto2
+    imagen: '/assets/img/producto2.jpg'
   },
   {
     id: 'bienestar',
     nombre: 'Salud / Bienestar',
     descripcion: 'Multivitamínicos y micronutrientes para el cuidado del sistema inmune.',
-    imagen: producto3
+    imagen: '/assets/img/producto3.jpg'
   },
   {
     id: 'cardiovascular',
     nombre: 'Salud Cardiovascular',
     descripcion: 'Ácidos grasos esenciales destilados para proteger corazón y cerebro.',
-    imagen: producto4
-  }  
+    imagen: '/assets/img/producto4.jpg'
+  }
 ];
 
 const INITIAL_PRODUCTS = [
@@ -53,7 +48,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Proteínas / Recuperación',
     categoriaId: 'proteinas',
     precio: 24990,
-    imagen: producto1,
+    imagen: '/assets/img/producto1.jpg',
     descripcion:
       'Suplemento alimenticio a base de proteína concentrada de suero de leche de alta calidad. Ideal para favorecer la recuperación muscular post-entrenamiento.',
     stock: 18,
@@ -68,7 +63,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Fuerza / Rendimiento',
     categoriaId: 'fuerza',
     precio: 18990,
-    imagen: producto2,
+    imagen: '/assets/img/producto2.jpg',
     descripcion:
       'Creatina monohidratada pura de alta absorción. Ayuda a incrementar la fuerza muscular y potencia el rendimiento en entrenamientos de alta intensidad.',
     stock: 4, // Estado crítico para demostración en módulo administrativo
@@ -83,7 +78,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Salud / Bienestar',
     categoriaId: 'bienestar',
     precio: 12500,
-    imagen: producto3,
+    imagen: '/assets/img/producto3.jpg',
     descripcion:
       'Complejo multivitamínico y mineral completo diseñado para cubrir las necesidades diarias de adultos activos. Apoya el sistema inmunológico.',
     stock: 25,
@@ -98,7 +93,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Salud Cardiovascular',
     categoriaId: 'cardiovascular',
     precio: 14990,
-    imagen: producto4,
+    imagen: '/assets/img/producto4.jpg',
     descripcion:
       'Ácidos grasos esenciales EPA y DHA destilados molecularmente. Promueve una función cardiovascular saludable y protege la vista.',
     stock: 3, // Estado crítico para demostración
@@ -113,7 +108,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Proteínas / Recuperación',
     categoriaId: 'proteinas',
     precio: 16990,
-    imagen: producto1,
+    imagen: '/assets/img/producto1.jpg',
     descripcion:
       'Aminoácidos de cadena ramificada micronizados para acelerar la síntesis proteica y disminuir el catabolismo durante el ejercicio.',
     stock: 12,
@@ -128,7 +123,7 @@ const INITIAL_PRODUCTS = [
     categoria: 'Salud / Bienestar',
     categoriaId: 'bienestar',
     precio: 15990,
-    imagen: producto3,
+    imagen: '/assets/img/producto3.jpg',
     descripcion:
       'Colágeno hidrolizado tipo I y III enriquecido con Vitamina C pura. Promueve la salud articular, firmeza en la piel y fortalecimiento de tendones.',
     stock: 2, // Estado crítico
@@ -192,7 +187,7 @@ const INITIAL_ORDERS = [
         precio: 21240,
         cantidad: 1,
         subtotal: 21240,
-        imagen: producto1
+        imagen: '/assets/img/producto1.jpg'
       },
       {
         id: 2,
@@ -200,7 +195,7 @@ const INITIAL_ORDERS = [
         precio: 18990,
         cantidad: 1,
         subtotal: 18990,
-        imagen: producto2
+        imagen: '/assets/img/producto2.jpg'
       }
     ],
     total: 40230,
@@ -234,15 +229,8 @@ function setStoredData(key, data) {
 
 // Inicialización automática de datos semilla
 export function initSeedData() {
-  if (!localStorage.getItem(STORAGE_KEYS.PRODUCTS)) {
-    setStoredData(STORAGE_KEYS.PRODUCTS, INITIAL_PRODUCTS);
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.CATEGORIES)) {
-    setStoredData(STORAGE_KEYS.CATEGORIES, INITIAL_CATEGORIES);
-  }
-  if (!localStorage.getItem(STORAGE_KEYS.USERS)) {
-    setStoredData(STORAGE_KEYS.USERS, INITIAL_USERS);
-  }
+
+
   if (!localStorage.getItem(STORAGE_KEYS.ORDERS)) {
     setStoredData(STORAGE_KEYS.ORDERS, INITIAL_ORDERS);
   }

@@ -24,6 +24,7 @@ export default function Checkout() {
   });
 
   const [errorMsg, setErrorMsg] = useState('');
+  const [procesando, setProcesando] = useState(false);
 
   // Requisito Anexo 1 (Pág. 6):
   // "Nota: Si el usuario ha iniciado sesión toda esta información se añadirá de forma automática."
@@ -35,11 +36,11 @@ export default function Checkout() {
         apellidos: currentUser.apellidos || '',
         correo: currentUser.correo || '',
         telefono: currentUser.telefono || '',
-        calle: currentUser.calle || 'Los Crisantemos, Edificio Norte',
-        depto: currentUser.depto || 'Depto 603',
+               calle: currentUser.calle || '',
+        depto: currentUser.depto || '',
         region: currentUser.region || 'rm',
         comuna: currentUser.comuna || 'cerrillos',
-        indicaciones: currentUser.indicaciones || 'El martes no estaremos en el depto, pero puede dejárselo con el conserje.'
+        indicaciones: currentUser.indicaciones || ''
       }));
     }
   }, [currentUser]);
@@ -52,7 +53,7 @@ export default function Checkout() {
     }));
   };
 
-  const handlePagar = (e) => {
+  const handlePagar = async (e) => {
     e.preventDefault();
     setErrorMsg('');
 
@@ -61,60 +62,94 @@ export default function Checkout() {
       return;
     }
 
+    // El backend exige estar autenticado para crear pedidos
+    if (!currentUser) {
+      alert('Debes iniciar sesión para finalizar tu compra.');
+      navigate('/login');
+      return;
+    }
+
     if (!formData.nombre.trim() || !formData.correo.trim() || !formData.calle.trim()) {
       setErrorMsg('Por favor completa todos los campos obligatorios (*).');
       return;
     }
 
-    // Estructurar items comprados
-    const itemsComprados = cart.map((item) => ({
-      id: item.product.id,
-      nombre: item.product.nombre,
-      precio: item.product.precio,
-      cantidad: item.cantidad,
-      subtotal: item.product.precio * item.cantidad,
-      imagen: item.product.imagen
-    }));
-
-    // Datos del cliente y despacho
-    const ordenData = {
-      cliente: {
-        nombre: formData.nombre.trim(),
-        apellidos: formData.apellidos.trim(),
-        correo: formData.correo.trim(),
-        telefono: formData.telefono.trim(),
-        calle: formData.calle.trim(),
-        depto: formData.depto.trim(),
-        region: formData.region,
-        comuna: formData.comuna,
-        indicaciones: formData.indicaciones.trim()
-      },
-      items: itemsComprados,
-      total: totalPrecio,
-      metodoPago: formData.metodoPago === 'tarjeta' ? 'Tarjeta Débito/Crédito (WebPay)' : 'Transferencia Bancaria'
+    const cliente = {
+      nombre: formData.nombre.trim(),
+      apellidos: formData.apellidos.trim(),
+      correo: formData.correo.trim(),
+      telefono: formData.telefono.trim(),
+      calle: formData.calle.trim(),
+      depto: formData.depto.trim(),
+      region: formData.region,
+      comuna: formData.comuna,
+      indicaciones: formData.indicaciones.trim()
     };
 
-    // Si se marcó simular error de pago (para probar vista de pago fallido)
+    const metodoPago =
+      formData.metodoPago === 'tarjeta' ? 'Tarjeta Débito/Crédito (WebPay)' : 'Transferencia Bancaria';
+
+    // Datos para mostrar en la pantalla de error si algo falla
+    const ordenBase = {
+      cliente,
+      metodoPago,
+      total: totalPrecio,
+      items: cart.map((item) => ({
+        id: item.product.id,
+        nombre: item.product.nombre,
+        precio: item.product.precio,
+        cantidad: item.cantidad,
+        subtotal: item.product.precio * item.cantidad,
+        imagen: item.product.imagen
+      }))
+    };
+
+    // Simulación de pago rechazado por el banco (no llega al backend)
     if (formData.simularError) {
-      const ordenFallida = {
-        ...ordenData,
-        id: String(Math.floor(10000000 + Math.random() * 90000000)),
-        estado: 'fallida',
-        motivoError: 'Transacción rechazada por el banco emisor (Fondos insuficientes o límite excedido).'
-      };
-      // No vaciamos el carrito para que pueda reintentar
-      navigate('/compra-error', { state: { orden: ordenFallida } });
+      navigate('/compra-error', {
+        state: {
+          orden: {
+            ...ordenBase,
+            estado: 'fallida',
+            motivoError: 'Transacción rechazada por el banco emisor (Fondos insuficientes o límite excedido).'
+          }
+        }
+      });
       return;
     }
 
-    // Flujo exitoso: registrar orden en base de datos simulada y vaciar carrito
-    const nuevaOrden = addOrder({
-      ...ordenData,
-      estado: 'completada'
-    });
+    // Compra real: el backend valida stock, calcula precios y descuenta inventario
+    setProcesando(true);
+    try {
+      const pedido = await addOrder(cart);
 
-    clearCart();
-    navigate('/compra-exitosa', { state: { orden: nuevaOrden } });
+      const ordenBoleta = {
+        id: pedido.id,
+        fecha: new Date(pedido.fecha).toLocaleString('es-CL'),
+        estado: pedido.estado,
+        total: pedido.total,
+        cliente,
+        metodoPago,
+        items: pedido.detalles.map((d) => ({
+          id: d.producto.id,
+          nombre: d.producto.nombre,
+          precio: d.precioUnitario,
+          cantidad: d.cantidad,
+          subtotal: d.subtotal,
+          imagen: d.producto.imagenUrl
+        }))
+      };
+
+      clearCart();
+      navigate('/compra-exitosa', { state: { orden: ordenBoleta } });
+    } catch (err) {
+      // Por ejemplo: "Stock insuficiente para Colágeno... Disponible: 2"
+      navigate('/compra-error', {
+        state: { orden: { ...ordenBase, estado: 'fallida', motivoError: err.message } }
+      });
+    } finally {
+      setProcesando(false);
+    }
   };
 
   if (cart.length === 0) {
@@ -358,7 +393,14 @@ export default function Checkout() {
             className="btn btn-success btn-lg px-4"
             style={{ backgroundColor: '#28a745', borderColor: '#28a745' }}
           >
-            Pagar ahora {formatPrice(totalPrecio)}
+                 <button
+            type="submit"
+            className="btn btn-success btn-lg px-4"
+            style={{ backgroundColor: '#28a745', borderColor: '#28a745' }}
+            disabled={procesando}
+          >
+            {procesando ? 'Procesando pago...' : `Pagar ahora ${formatPrice(totalPrecio)}`}
+          </button>
           </button>
         </div>
       </form>
